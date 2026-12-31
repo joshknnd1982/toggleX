@@ -1,5 +1,11 @@
 # Changelog
 
+## Sona Linux package of 1.2
+
+- toggleX runs in Linda, the screen reader of Sona Linux, and comes as a Nix
+  package with a command and a menu entry that put it into Linda. Nothing
+  changes on Windows.
+
 ## 1.2
 
 ### Changed
