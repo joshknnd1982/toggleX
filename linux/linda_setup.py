@@ -195,6 +195,8 @@ def showWindow(facts, action):
 	def box(text, kind, *buttons, chosen):
 		"""A small window with a text and buttons, the chosen one with the focus. Which one was pressed."""
 		window = Gtk.MessageDialog(message_type=kind, text=text, title=title, icon_name="preferences-desktop-accessibility")
+		# GTK calls such a window only Information or Question to a screen reader.
+		window.get_accessible().set_name(title)
 		for number, label in enumerate(buttons, 1):
 			window.add_button(label, number)
 		window.set_default_response(chosen)

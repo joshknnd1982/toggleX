@@ -325,8 +325,14 @@ class Session:
 			self.nvda.assertClean(logNames=("nvda.log",))
 			return
 		self.nvda.assertClean(ignoring=("logErrors",))
-		errors = [record for record in harness.nvdaLogErrorRecords(self.log)]
-		strange = [record for record in errors if not any(re.search(pattern, str(record)) for pattern in allowed)]
+		log = self.log
+
+		def whole(record):
+			"""The record with what stands under its first line."""
+			start = log.find(str(record))
+			return re.split(r"\n(?=[A-Z]+ - \S+ \()", log[start:], maxsplit=1)[0] if start >= 0 else str(record)
+		errors = [whole(record) for record in harness.nvdaLogErrorRecords(log)]
+		strange = [text for text in errors if not any(re.search(pattern, text) for pattern in allowed)]
 		assert not strange, "\n".join(map(str, strange))
 
 	def close(self):

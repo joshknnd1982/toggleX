@@ -94,7 +94,7 @@ def test_loadsAndItsKeyIsFree(start, layout):
 		for category, scripts in inputCore.manager.getAllGestureMappings().items():
 			for name, info in scripts.items():
 				for gesture in info.gestures:
-					if gesture.lower().endswith(("nvda+0", "0+nvda")):
+					if set(gesture.lower().partition(":")[2].split("+")) == {"nvda", "0"}:
 						result["keys"].append([category, name, gesture, info.moduleName])
 	""")
 	print(layout, bound)
@@ -144,7 +144,8 @@ def test_eachSettingBothWays(start):
 
 def test_whatTheSettingsDo(start, desktop):
 	"""The difference each setting makes to what is said, in a program and on a page of Firefox."""
-	session = start(more="[speech]\nsymbolLevel = 300")
+	# Keys through linda-keyd: the test's window manager would take Control+Alt and an arrow for itself.
+	session = start(more="[speech]\nsymbolLevel = 300", route="kernel")
 
 	def says(text):
 		mark = session.mark()
@@ -289,7 +290,8 @@ def choose(session, name, **settings):
 		assert synthDriverHandler.setSynth({name!r})
 		synth = synthDriverHandler.getSynth()
 		wanted = dict({settings!r})
-		voices, variants = list(synth.availableVoices), list(getattr(synth, "availableVariants", ()) or ())
+		voices = list(synth.availableVoices)
+		variants = list(synth.availableVariants) if synth.isSupported("variant") else []
 		if "voice" in wanted:
 			wanted["voice"] = voices[wanted["voice"] % len(voices)]
 			synthDriverHandler.changeVoice(synth, wanted.pop("voice"))
@@ -414,7 +416,7 @@ def test_profiles(start):
 def test_oldSlotsAndSlotsThatCannotBeLoaded(start):
 	"""The pickle file of toggleX 0.x is brought over once, and a synthesizer that is not there is said to be."""
 	old = {
-		1: {"name": "espeak", "voice": "en-gb", "variant": "max", "rate": 41, "volume": 88, "pitch": 52},
+		1: {"name": "espeak", "voice": "gmw/en", "variant": "max", "rate": 41, "volume": 88, "pitch": 52},
 		2: {"name": "ibmeci", "voice": "65536", "variant": "1", "rate": 50, "volume": 90, "pitch": 50},
 	}
 	session = start(files={"switch_synth.pickle": pickle.dumps(old, protocol=2)})
