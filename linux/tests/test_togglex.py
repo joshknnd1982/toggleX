@@ -364,7 +364,8 @@ def test_slotsWithTwoSynthesizersAndARestart(start):
 	# Saving goes to the slot that was the last before the restart.
 	assert layer(again, "a")[0] == ["Saved to slot 2"]
 	for key, facts in (("1", first), ("3", third), ("2", second)):
-		assert layer(again, key)[0] == names[key]
+		# Without text processing the name is said as it is written, eSpeak and not e Speak.
+		assert [name.replace(" ", "") for name in layer(again, key)[0]] == [name.replace(" ", "") for name in names[key]]
 		assert again.run(FACTS) == facts
 	assert layer(again, "o") == (["Table headers Rows and columns"], [ON])
 	assert layer(again, "z")[1] == [ON]
