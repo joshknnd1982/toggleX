@@ -101,7 +101,7 @@ def test_loadsAndItsKeyIsFree(start, layout):
 	assert [key[3] for key in bound["keys"]] == ["globalPlugins.toggleX"], "Linda+0 belongs to something else as well"
 	mark = session.mark()
 	session.press(session.key + "+1", session.key + "+0", session.key + "+1")
-	said = session.heard("input help on", "Starts toggleX. Press a single key afterwards", "input help off", since=mark)
+	said = session.heard("input help on", "Press a single key afterwards to flip a setting", "input help off", since=mark)
 	print(said)
 	assert layer(session, "h") == (["Headings"], [OFF])
 	assert layer(session, "h") == (["Headings"], [ON])
@@ -306,7 +306,8 @@ def choose(session, name, **settings):
 
 def test_slotsWithTwoSynthesizersAndARestart(start):
 	"""Two synthesizers with everything a slot holds, saved, changed, and back by one key; and all of it after a restart."""
-	session = start()
+	# So that only Linda+Control+C saves the settings, and not her end.
+	session = start(more="[general]\nsaveConfigurationOnExit = False")
 	for key, slot in SLOTS.items():
 		if key not in ("1", "2", "3"):
 			assert layer(session, key) == (["Empty slot"], []), key
@@ -416,7 +417,7 @@ def test_profiles(start):
 def test_oldSlotsAndSlotsThatCannotBeLoaded(start):
 	"""The pickle file of toggleX 0.x is brought over once, and a synthesizer that is not there is said to be."""
 	old = {
-		1: {"name": "espeak", "voice": "gmw/en", "variant": "max", "rate": 41, "volume": 88, "pitch": 52},
+		1: {"name": "espeak", "voice": "en", "variant": "max", "rate": 41, "volume": 88, "pitch": 52},
 		2: {"name": "ibmeci", "voice": "65536", "variant": "1", "rate": 50, "volume": 90, "pitch": 50},
 	}
 	session = start(files={"switch_synth.pickle": pickle.dumps(old, protocol=2)})
