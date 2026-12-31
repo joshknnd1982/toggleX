@@ -9,6 +9,8 @@ is confirmed by name, followed by a high beep for on or a low beep for off.
 
 **Requires NVDA 2026.1 or later.**
 
+On Sona Linux it runs in the screen reader Linda, as a Nix package: see [linux/README.md](linux/README.md).
+
 ## Install
 
 Download `toggleX-1.2.nvda-addon` from the

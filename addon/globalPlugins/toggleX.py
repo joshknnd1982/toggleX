@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import addonHandler
 import config
+import core
 import globalPluginHandler
 import globalVars
 import speech
@@ -27,6 +28,13 @@ try:
 except addonHandler.AddonError:
 	# Running from the scratchpad rather than an installed add-on; NVDA's own catalogue will do.
 	pass
+
+try:
+	# Only in Linda, the screen reader of Sona Linux, which is NVDA's own source brought to Linux.
+	from linuxPlatform import inputHook as linuxKeyboard
+except ImportError:
+	# NVDA on Windows, whose keyboard hook keeps every key the layer answers from the program by itself.
+	linuxKeyboard = None
 
 #: Where the synthesizer slots are stored, relative to the user's configuration directory.
 CONFIG_FILE_NAME = "toggleX.json"
@@ -171,8 +179,14 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 		self.applySavedState()
 		# A profile switch can bring a different toggleX section into view.
 		config.post_configProfileSwitch.register(self.handleConfigProfileSwitch)
+		if linuxKeyboard:
+			# There a key bound to nothing reaches the program too. The layer answers every key, so
+			# the keyboard is kept from the program while it waits, as it is on Windows.
+			linuxKeyboard.keyboardTakers.append(self.isWaitingForKey)
 
 	def terminate(self):
+		if linuxKeyboard:
+			linuxKeyboard.keyboardTakers.remove(self.isWaitingForKey)
 		config.post_configProfileSwitch.unregister(self.handleConfigProfileSwitch)
 		# Unloading the add-on must not leave NVDA patched, but it must not look like the
 		# user switched processing back on either, so this doesn't touch the config.
@@ -398,6 +412,18 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 			script = self.script_error
 		return finally_(script, self.finish)
 
+	def isWaitingForKey(self):
+		return self.toggling
+
+	def sendOn(self, gesture, tries=50):
+		"""Sends a key on to the program, in Linda once the keyboard is no longer kept from it."""
+		if linuxKeyboard and linuxKeyboard.holdsKeyboard() and tries:
+			self.toggling = False
+			linuxKeyboard.notifyCaptureChanged()
+			core.callLater(20, self.sendOn, gesture, tries - 1)
+			return
+		gesture.send()
+
 	def finish(self):
 		self.toggling = False
 		self.clearGestureBindings()
@@ -436,7 +462,7 @@ class GlobalPlugin(globalPluginHandler.GlobalPlugin):
 	def script_toggle(self, gesture):
 		# If already toggling, send it on and clean up.
 		if self.toggling:
-			gesture.send()
+			self.sendOn(gesture)
 			return
 		# Alert the user to a gesture map error, rather than making the machine unusable.
 		try:
